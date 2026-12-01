@@ -83,14 +83,16 @@ if (!isAdultApplicant && !application.guardian_email) {
   return;
 }
   try {
-    const { data: insertedApplication, error } = await supabase
-      .from('student_applications')
-      .insert([application])
-      .select('id')
-      .single();
+    // Submit through a server-side function. The public website must not
+    // request SELECT access to the applications table just to obtain the ID.
+    const { data: submittedApplication, error: submitError } =
+      await supabase.functions.invoke('submit-student-application', {
+        body: application
+      });
 
-    if (error) {
-      throw error;
+    if (submitError) throw submitError;
+    if (!submittedApplication?.success || !submittedApplication?.application_id) {
+      throw new Error(submittedApplication?.error || 'Application could not be saved.');
     }
 
     // The application is already saved. A notification failure must not make
@@ -98,7 +100,7 @@ if (!isAdultApplicant && !application.guardian_email) {
     try {
       const { data: notification, error: notificationError } =
         await supabase.functions.invoke('notify-new-application', {
-          body: { application_id: insertedApplication.id }
+          body: { application_id: submittedApplication.application_id }
         });
 
       if (notificationError || notification?.error) {

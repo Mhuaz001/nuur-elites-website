@@ -58,18 +58,28 @@ const ageOnToday = (dob) => {
   return age;
 };
 const applicantAge = ageOnToday(application.date_of_birth);
-if (applicantAge !== null && applicantAge >= 18 && !application.student_email) {
-  message.textContent = 'Please provide the adult student’s email address for their portal invitation.';
+
+// If date of birth is omitted, "Self" identifies an adult applicant.
+// Otherwise, an unknown age is treated as a minor for safeguarding and
+// the guardian receives the portal invitation.
+const isAdultApplicant = applicantAge !== null
+  ? applicantAge >= 18
+  : application.relationship === 'Self';
+
+if (isAdultApplicant && !application.student_email) {
+  message.textContent = 'Please provide the student’s email address for their portal invitation.';
   message.style.color = 'red';
   submitButton.disabled = false;
   submitButton.textContent = 'Submit Registration';
+  document.getElementById('studentEmail').focus();
   return;
 }
-if ((applicantAge === null || applicantAge < 18) && !application.guardian_email) {
+if (!isAdultApplicant && !application.guardian_email) {
   message.textContent = 'Please provide the parent or guardian’s email address for the portal invitation.';
   message.style.color = 'red';
   submitButton.disabled = false;
   submitButton.textContent = 'Submit Registration';
+  document.getElementById('guardianEmail').focus();
   return;
 }
   try {

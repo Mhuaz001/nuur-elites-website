@@ -358,6 +358,18 @@ function renderApplications(applications) {
 
     actionCell.appendChild(viewButton);
 
+    if (application.status !== 'rejected') {
+      const emailButton = document.createElement('button');
+      emailButton.className = 'action-button edit-button';
+      emailButton.textContent = application.admin_notification_sent_at ? 'Resend Email' : 'Send Email';
+      emailButton.dataset.action = 'resend-email';
+      emailButton.dataset.id = application.id;
+      emailButton.title = application.admin_notification_sent_at
+        ? 'Send this application notification again'
+        : 'Send the missing application notification';
+      actionCell.appendChild(emailButton);
+    }
+
     if (application.status === 'pending') {
 
       const approveButton = document.createElement('button');
@@ -460,6 +472,28 @@ applicationTableBody.addEventListener('click', async event => {
 
   if (action === 'view-application') {
     viewApplication(application);
+    return;
+  }
+
+  if (action === 'resend-email') {
+    if (!confirm(`Send the application email notification for ${application.student_name || 'this applicant'}?`)) return;
+    button.disabled = true;
+    button.textContent = 'Sending...';
+    showMessage(applicationMessage, 'Sending application email notification...');
+    try {
+      const { data, error } = await supabase.functions.invoke('resend-application-notification', {
+        body: { application_id: applicationId }
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'Email notification could not be sent.');
+      await loadApplications();
+      showMessage(applicationMessage, 'Application email notification sent successfully. Check nuurelites@gmail.com.');
+    } catch (error) {
+      console.error('Application email resend error:', error);
+      showMessage(applicationMessage, error.message || 'Unable to send email notification.', 'red');
+      button.disabled = false;
+      button.textContent = application.admin_notification_sent_at ? 'Resend Email' : 'Send Email';
+    }
     return;
   }
 

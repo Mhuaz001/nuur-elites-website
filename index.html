@@ -522,7 +522,25 @@ html,body{max-width:100%;overflow-x:hidden}img,video,iframe{max-width:100%}butto
         <p style="font-size:.82rem">Kindly verify the account name and number before confirming your transfer.</p>
       </div>
       <div class="donation-help reveal">
-        <span class="eyebrow">After payment</span>
+        <span class="eyebrow">Secure online giving</span>
+        <h3>Donate Online with Paystack</h3>
+        <p>Choose a support project, enter your details and amount, then complete your donation securely through Paystack.</p>
+        <form id="donationPaystackForm">
+          <label for="donorName">Your name *</label><input id="donorName" autocomplete="name" required maxlength="120">
+          <label for="donorEmail">Email address *</label><input id="donorEmail" type="email" autocomplete="email" required>
+          <label for="donationProject">Support project *</label>
+          <select id="donationProject" required>
+            <option value="">Choose a project</option>
+            <option>Masjid Project</option><option>Support a Learner</option><option>Sponsor an Islamiyyah Programme</option>
+            <option>Sponsor a Qur'an Competition</option><option>Ramadan &amp; Eid Relief</option><option>Orphan &amp; Widow Support</option>
+            <option>Clean Water Projects</option><option>Emergency &amp; Community Support</option>
+          </select>
+          <label for="donationAmount">Amount (NGN) *</label><input id="donationAmount" type="number" min="100" max="50000000" step="1" required placeholder="e.g. 5000">
+          <button class="btn btn-green" id="donationPaystackButton" type="submit" style="width:100%;margin-top:18px">Donate securely with Paystack</button>
+          <p id="donationPaymentMessage" class="note" role="status">Payments are processed securely by Paystack. Minimum donation: ₦100.</p>
+        </form>
+        <hr style="margin:24px 0;border:0;border-top:1px solid #eadfc3">
+        <span class="eyebrow">Bank transfer alternative</span>
         <h3>Send Payment Evidence to Admin</h3>
         <p>After making a transfer, send your payment receipt or screenshot to the Nuur Elites administrator on WhatsApp so your contribution can be confirmed and properly recorded.</p>
         <ol>
@@ -624,6 +642,25 @@ html,body{max-width:100%;overflow-x:hidden}img,video,iframe{max-width:100%}butto
 
 <script>
 const WA='2349039505983', MAIL='nuurelites@gmail.com';
+const SUPABASE_URL='https://lrcnworfhrrntdltzgpe.supabase.co';
+const SUPABASE_PUBLIC_KEY='sb_publishable_yBLxiC7z_ZymMMveeQN9Ug_Bok2ubsZ';
+const PAYSTACK_INIT_URL=SUPABASE_URL+'/functions/v1/paystack-initialize';
+$('donationPaystackForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const button=$('donationPaystackButton'), message=$('donationPaymentMessage');
+  button.disabled=true;button.textContent='Connecting to Paystack…';message.textContent='Preparing your secure checkout…';
+  try{
+    const response=await fetch(PAYSTACK_INIT_URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLIC_KEY},body:JSON.stringify({purpose:'donation',name:$('donorName').value.trim(),email:$('donorEmail').value.trim(),project:$('donationProject').value,amount:Number($('donationAmount').value)})});
+    const result=await response.json();
+    if(!response.ok||!result.authorization_url)throw new Error(result.error||'Unable to start payment. Please try again.');
+    window.location.assign(result.authorization_url);
+  }catch(error){message.textContent=error.message||'Payment could not be started. Please try again.';button.disabled=false;button.textContent='Donate securely with Paystack';}
+});
+if(new URLSearchParams(location.search).get('payment')==='return'){
+  const notice=$('donationPaymentMessage');
+  if(notice)notice.textContent='Thank you for supporting Nuur Elites. Paystack is confirming your transaction; your payment will appear in the records once verified.';
+}
+
 const $=id=>document.getElementById(id);
 $('yr').textContent=new Date().getFullYear();
 

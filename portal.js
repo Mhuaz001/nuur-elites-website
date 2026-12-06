@@ -316,6 +316,30 @@ function updatePaymentAmount() {
   $('paymentAmountLabel').textContent = e ? `Amount to transfer: ₦${Number(e.tuition_fee).toLocaleString()}` : 'Select an enrolment to see the payable fee.';
 }
 
+$('paystackTuitionButton').addEventListener('click', async () => {
+  const button = $('paystackTuitionButton');
+  const message = $('paystackTuitionMessage');
+  const enrollment = state.enrollments.find(item => item.id === $('paymentEnrollment').value);
+  if (!enrollment) { showMessage('paystackTuitionMessage', 'Select a valid course enrolment first.', 'var(--red)'); return; }
+  button.disabled = true; button.textContent = 'Connecting to Paystack…';
+  showMessage('paystackTuitionMessage', 'Preparing your secure checkout…');
+  try {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || !sessionData?.session?.access_token) throw new Error('Your session has expired. Please sign in again.');
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/paystack-initialize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${sessionData.session.access_token}` },
+      body: JSON.stringify({ purpose: 'tuition', enrollment_id: enrollment.id, email: state.user.email, name: state.profile?.full_name || studentName(enrollment.student_id) })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.authorization_url) throw new Error(result.error || 'Unable to start payment.');
+    window.location.assign(result.authorization_url);
+  } catch (error) {
+    showMessage('paystackTuitionMessage', error.message || 'Payment could not be started. Please try again.', 'var(--red)');
+    button.disabled = false; button.textContent = 'Pay course fee securely with Paystack';
+  }
+});
+
 $('forgotPasswordButton').addEventListener('click', async () => {
   const email = $('email').value.trim();
   if (!email) { showMessage('loginMessage', 'Enter your email address first, then choose Forgot password.', 'var(--red)'); return; }

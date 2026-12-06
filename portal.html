@@ -100,7 +100,7 @@ html,body{max-width:100%;overflow-x:hidden}body{min-width:0}.shell{width:100%;mi
 
       <section id="assignments" class="section"><div class="panel"><div class="section-head"><h2>Assignments</h2><button id="addAssignmentButton" class="primary hidden">Create assignment</button></div><div id="assignmentsList" class="stack"><div class="empty">Loading assignments…</div></div></div></section>
 
-      <section id="payments" class="section"><div class="panel"><h2>Payments</h2><p class="muted">Pay by bank transfer. Your payment will remain pending until Nuur Elites verifies the transfer.</p>
+      <section id="payments" class="section"><div class="panel"><h2>Payments</h2><p class="muted">Pay your course fee securely online with Paystack or submit a bank transfer for manual verification.</p>
         <div id="bankTransferInstructions" class="item" style="margin:16px 0"><p class="muted">Checking available payment instructions…</p></div>
         <form id="paymentForm" class="form-grid" style="margin:16px 0">
           <div class="wide"><label for="paymentEnrollment">Course enrolment</label><select id="paymentEnrollment" required></select></div>
@@ -108,7 +108,7 @@ html,body{max-width:100%;overflow-x:hidden}body{min-width:0}.shell{width:100%;mi
           <div><label for="transferSenderName">Name on transfer</label><input id="transferSenderName" maxlength="120" required></div>
           <div><label for="transferReference">Bank transfer reference</label><input id="transferReference" maxlength="160" required></div>
           <div class="wide"><label for="transferReceiptUrl">Proof of transfer link (optional)</label><input id="transferReceiptUrl" type="url" placeholder="https://…"><small class="muted">If you have uploaded your receipt to a secure file-sharing service, paste its link here.</small></div>
-          <div class="wide"><button class="primary" id="payNowButton" type="submit">Submit transfer for verification</button><p id="paymentMessage" class="message"></p></div>
+          <div class="wide"><button class="primary" id="paystackTuitionButton" type="button">Pay course fee securely with Paystack</button><p id="paystackTuitionMessage" class="message" role="status"></p><button class="secondary" id="payNowButton" type="submit" style="margin-top:10px">Submit bank transfer for verification</button><p id="paymentMessage" class="message"></p></div>
         </form>
         <h3>Payment history</h3><div id="paymentsList" class="stack"><div class="empty">Loading payment history…</div></div>
       </div></section>

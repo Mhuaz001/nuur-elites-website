@@ -101,7 +101,6 @@ const resources = {
 
     fields: [
       { name: 'full_name', label: 'Full Name', required: true },
-      { name: 'profile_id', label: 'Linked Auth Profile UUID' },
       { name: 'email', label: 'Email', type: 'email' },
       { name: 'phone', label: 'Phone Number' },
       { name: 'qualification', label: 'Qualification' },
@@ -826,6 +825,19 @@ async function manageStudentRecord(action, studentId = null) {
   return data;
 }
 
+async function createOrLinkTeacherPortal(teacherId) {
+  const { data, error } = await supabase.functions.invoke('provision-teacher-login', {
+    body: { teacher_id: teacherId }
+  });
+  if (error) {
+    let details = {};
+    try { if (error.context?.json) details = await error.context.json(); } catch (_) {}
+    throw new Error(details.error || error.message || 'Teacher portal invitation failed.');
+  }
+  if (!data?.success) throw new Error(data?.error || 'Teacher portal setup was not confirmed.');
+  return data;
+}
+
 async function createOrLinkStudentPortal(studentId) {
   const invoke = () => supabase.functions.invoke('provision-student-login', {
     body: { student_id: studentId }
@@ -1137,6 +1149,19 @@ function renderResource(resourceName, records) {
     deleteButton.dataset.resource = resourceName;
 
     actionCell.appendChild(editButton);
+    if (resourceName === 'teachers') {
+      const teacherLoginButton = document.createElement('button');
+      teacherLoginButton.className = 'action-button approve-button';
+      teacherLoginButton.textContent = record.profile_id ? 'Link / Check Login' : 'Create Teacher Login';
+      teacherLoginButton.dataset.action = 'teacher-send-login';
+      teacherLoginButton.dataset.id = record.id;
+      teacherLoginButton.dataset.resource = resourceName;
+      teacherLoginButton.disabled = record.status !== 'active';
+      teacherLoginButton.title = record.status !== 'active'
+        ? 'Reactivate this teacher before creating portal access'
+        : 'Create a secure teacher portal invitation or link an existing account';
+      actionCell.appendChild(teacherLoginButton);
+    }
     if (resourceName === 'teachers' && record.profile_id) {
       const accessButton = document.createElement('button');
       accessButton.className = 'action-button edit-button';
@@ -1429,6 +1454,43 @@ document.addEventListener('click', async event => {
   );
 
   if (!record) return;
+
+  if (resourceName === 'teachers' && action === 'teacher-send-login') {
+    if (record.status !== 'active') {
+      showMessage(document.getElementById('teachersMessage'), 'Only active teachers can receive portal access.', 'red');
+      return;
+    }
+    const email = String(record.email || '').trim();
+    if (!email) {
+      const enteredEmail = prompt('Enter the teacher email address to receive the secure portal invitation:');
+      if (!enteredEmail || !enteredEmail.trim()) return;
+      const { error: emailError } = await supabase.from('teachers')
+        .update({ email: enteredEmail.trim() }).eq('id', recordId);
+      if (emailError) {
+        showMessage(document.getElementById('teachersMessage'), emailError.message, 'red');
+        return;
+      }
+      record.email = enteredEmail.trim();
+    }
+    if (!confirm(`Create or link a teacher portal account for ${record.full_name || 'this teacher'} using ${record.email}?`)) return;
+    button.disabled = true;
+    button.textContent = 'Sending...';
+    showMessage(document.getElementById('teachersMessage'), 'Creating or linking the secure teacher portal account...');
+    try {
+      const result = await createOrLinkTeacherPortal(recordId);
+      await loadResource('teachers');
+      showMessage(
+        document.getElementById('teachersMessage'),
+        result.message + ' Recipient: ' + (result.recipient_email || record.email)
+      );
+    } catch (error) {
+      console.error('Teacher portal invitation error:', error);
+      showMessage(document.getElementById('teachersMessage'), error.message, 'red');
+      button.disabled = false;
+      button.textContent = record.profile_id ? 'Link / Check Login' : 'Create Teacher Login';
+    }
+    return;
+  }
 
   if (resourceName === 'teachers' && action.startsWith('account-')) {
     const accountAction = action === 'account-deactivate' ? 'deactivate'

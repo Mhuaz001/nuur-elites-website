@@ -133,7 +133,7 @@ async function loadPortalData() {
       if (assessmentError) throw assessmentError;
       state.assessments = assessments || [];
       const { data: payments, error: paymentError } = await supabase.from('payments')
-        .select('id, enrollment_id, student_id, amount, currency, payment_date, payment_method, reference, status, transfer_sender_name, receipt_url, submitted_at, reviewed_at, review_note')
+        .select('id, enrollment_id, student_id, amount, currency, payment_date, payment_method, reference, status, transfer_sender_name, receipt_url, submitted_at, reviewed_at, review_note, billing_month')
         .in('student_id', studentIds).order('payment_date', { ascending: false });
       if (paymentError) throw paymentError;
       state.payments = payments || [];
@@ -254,7 +254,7 @@ function renderAssignments() {
 function renderPayments() {
   if (state.role === 'teacher') return showEmpty('paymentsList', 'Teacher remuneration and payment statements are managed by Nuur Elites administration.');
   if (!state.payments.length) return showEmpty('paymentsList', 'No payment records are available yet.');
-  $('paymentsList').innerHTML = state.payments.map(p => `<article class="item"><h3>${esc(p.currency || 'NGN')} ${Number(p.amount || 0).toLocaleString()}</h3><p>${esc(dateText(p.submitted_at || p.payment_date))} · ${esc(p.payment_method || 'Payment')}</p><p>Reference: ${esc(p.reference || '—')} · <span class="pill">${esc(p.status || 'pending')}</span></p>${p.review_note ? `<p>Admin note: ${esc(p.review_note)}</p>` : ''}</article>`).join('');
+  $('paymentsList').innerHTML = state.payments.map(p => `<article class="item"><h3>${esc(p.currency || 'NGN')} ${Number(p.amount || 0).toLocaleString()}</h3><p><strong>Month:</strong> ${esc(p.billing_month ? p.billing_month.slice(0, 7) : 'Legacy / not specified')} · ${esc(dateText(p.submitted_at || p.payment_date))} · ${esc(p.payment_method || 'Payment')}</p><p>Reference: ${esc(p.reference || '—')} · <span class="pill">${esc(p.status || 'pending')}</span></p>${p.review_note ? `<p>Admin note: ${esc(p.review_note)}</p>` : ''}</article>`).join('');
 }
 
 function populateTeacherControls() {
@@ -303,6 +303,7 @@ async function populatePaymentEnrollments() {
   }
   instructionBox.innerHTML = `<h3>Bank transfer details</h3><p><strong>Bank:</strong> ${esc(instructions.bank_name)}</p><p><strong>Account name:</strong> ${esc(instructions.account_name)}</p><p><strong>Account number:</strong> <strong>${esc(instructions.account_number)}</strong></p><p><strong>Account type:</strong> ${esc(instructions.account_type || '—')}</p><p>${esc(instructions.instructions || '')}</p>`;
   const select = $('paymentEnrollment'); select.replaceChildren();
+   if ($('billingMonth') && !$('billingMonth').value) $('billingMonth').value = new Date().toISOString().slice(0, 7);
   const payable = state.enrollments.filter(e => (e.status || 'active') === 'active' && String(e.currency || 'NGN').toUpperCase() === 'NGN' && Number(e.tuition_fee) > 0);
   payable.forEach(e => { const opt = document.createElement('option'); opt.value = e.id; opt.textContent = enrollmentLabel(e); select.appendChild(opt); });
   if (!payable.length) {
@@ -321,6 +322,7 @@ $('paystackTuitionButton').addEventListener('click', async () => {
   const message = $('paystackTuitionMessage');
   const enrollment = state.enrollments.find(item => item.id === $('paymentEnrollment').value);
   if (!enrollment) { showMessage('paystackTuitionMessage', 'Select a valid course enrolment first.', 'var(--red)'); return; }
+   if (!/^\\d{4}-\\d{2}$/.test($('billingMonth').value)) { showMessage('paystackTuitionMessage', 'Select the month you are paying for.', 'var(--red)'); return; }
   button.disabled = true; button.textContent = 'Connecting to Paystack…';
   showMessage('paystackTuitionMessage', 'Preparing your secure checkout…');
   try {
@@ -329,7 +331,7 @@ $('paystackTuitionButton').addEventListener('click', async () => {
     const response = await fetch(`${SUPABASE_URL}/functions/v1/paystack-initialize`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${sessionData.session.access_token}` },
-      body: JSON.stringify({ purpose: 'tuition', enrollment_id: enrollment.id, email: state.user.email, name: state.profile?.full_name || studentName(enrollment.student_id) })
+      body: JSON.stringify({ purpose: 'tuition', enrollment_id: enrollment.id, billing_month: $('billingMonth').value, email: state.user.email, name: state.profile?.full_name || studentName(enrollment.student_id) })
     });
     const result = await response.json();
     if (!response.ok || !result.authorization_url) throw new Error(result.error || 'Unable to start payment.');
@@ -470,6 +472,8 @@ $('paymentForm').addEventListener('submit', async event => {
   try {
     const enrollment = state.enrollments.find(e => e.id === $('paymentEnrollment').value);
     if (!enrollment) throw new Error('Select a valid course enrolment.');
+    const billingMonthValue = $('billingMonth').value;
+    if (!/^\\d{4}-\\d{2}$/.test(billingMonthValue)) throw new Error('Select the month you are paying for.');
     const reference = $('transferReference').value.trim();
     const sender = $('transferSenderName').value.trim();
     const receiptUrl = $('transferReceiptUrl').value.trim();
@@ -477,6 +481,7 @@ $('paymentForm').addEventListener('submit', async event => {
     if (receiptUrl && !/^https:\/\//i.test(receiptUrl)) throw new Error('The receipt link must begin with https://.');
     const { error } = await supabase.from('payments').insert({
       enrollment_id: enrollment.id, student_id: enrollment.student_id,
+      billing_month: `${billingMonthValue}-01`,
       student_name: studentName(enrollment.student_id), amount: Number(enrollment.tuition_fee),
       currency: enrollment.currency || 'NGN', status: 'pending', payment_method: 'Bank Transfer',
       reference, transfer_sender_name: sender, receipt_url: receiptUrl || null,

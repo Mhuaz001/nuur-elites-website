@@ -879,8 +879,9 @@ html,body{max-width:100%;overflow-x:hidden}body{min-width:0}.dashboard-layout,.d
                 <select id="enrolmentStudent" required></select>
               </div>
               <div class="form-group">
-                <label for="enrolmentCourse">Course</label>
-                <select id="enrolmentCourse" required></select>
+                <label for="enrolmentCourse">Courses (select one or more)</label>
+                <select id="enrolmentCourse" multiple size="5" required aria-describedby="courseAssignHint"></select>
+                <small id="courseAssignHint">Hold Ctrl (Windows) or Command (Mac) to select multiple courses. Each selection creates a separate enrolment.</small>
               </div>
               <div class="form-group">
                 <label for="enrolmentTeacher">Assigned Teacher</label>
@@ -891,11 +892,11 @@ html,body{max-width:100%;overflow-x:hidden}body{min-width:0}.dashboard-layout,.d
                 <select id="enrolmentStatus"><option value="active">Active</option><option value="paused">Paused</option><option value="completed">Completed</option><option value="withdrawn">Withdrawn</option></select>
               </div>
               <div class="form-group">
-                <label for="enrolmentFee">Tuition fee (NGN)</label>
-                <input id="enrolmentFee" type="number" min="0" step="1" required placeholder="Enter agreed course fee">
+                <label for="enrolmentFee">Monthly tuition fee per selected course (NGN)</label>
+                <input id="enrolmentFee" type="number" min="0" step="1" required placeholder="Enter monthly fee per course">
               </div>
               <div class="form-group" style="align-self:end">
-                <button type="submit" class="primary-button" id="saveEnrolmentButton">Assign Course</button>
+                <button type="submit" class="primary-button" id="saveEnrolmentButton">Assign Course(s)</button>
               </div>
             </form>
             <p id="enrolmentMessage" class="message"></p>

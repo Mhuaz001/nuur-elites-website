@@ -172,8 +172,9 @@ footer li{list-style:none;padding:3px 0;font-size:.9rem}
 
 .float-wa{position:fixed;right:18px;bottom:18px;z-index:99;background:#25d366;color:#fff;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:1.8rem;box-shadow:0 6px 18px rgba(0,0,0,.25);transition:.25s}
 .float-wa:hover{transform:scale(1.1)}
-.reveal{opacity:0;transform:translateY(24px);transition:.7s}
-.reveal.show{opacity:1;transform:none}
+.reveal{opacity:1;transform:none;transition:opacity .7s,transform .7s}
+.js-reveal .reveal{opacity:0;transform:translateY(24px)}
+.js-reveal .reveal.show{opacity:1;transform:none}
 .disclaimer{font-size:.85rem;color:var(--muted);font-style:italic;margin-top:18px;text-align:center}
 
 @media(max-width:900px){
@@ -641,6 +642,7 @@ html,body{max-width:100%;overflow-x:hidden}img,video,iframe{max-width:100%}butto
 <a class="float-wa" href="https://wa.me/2349039505983?text=Assalamu%20alaikum%2C%20I%20would%20like%20to%20make%20an%20enquiry." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">💬</a>
 
 <script>
+const $=id=>document.getElementById(id);
 const WA='2349039505983', MAIL='nuurelites@gmail.com';
 const SUPABASE_URL='https://lrcnworfhrrntdltzgpe.supabase.co';
 const SUPABASE_PUBLIC_KEY='sb_publishable_yBLxiC7z_ZymMMveeQN9Ug_Bok2ubsZ';
@@ -661,7 +663,6 @@ if(new URLSearchParams(location.search).get('payment')==='return'){
   if(notice)notice.textContent='Thank you for supporting Nuur Elites. Paystack is confirming your transaction; your payment will appear in the records once verified.';
 }
 
-const $=id=>document.getElementById(id);
 $('yr').textContent=new Date().getFullYear();
 
 // Mobile menu
@@ -673,9 +674,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 document.addEventListener('click',e=>{if(menu.classList.contains('open')&&!menu.contains(e.target)&&!btn.contains(e.target))closeMenu()});
 window.addEventListener('resize',()=>{if(window.innerWidth>900)closeMenu()});
 
-// Scroll reveal
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('show');io.unobserve(e.target)}}),{threshold:.12});
-document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+// Scroll reveal (content remains visible if the browser lacks observer support)
+if('IntersectionObserver' in window){
+  document.body.classList.add('js-reveal');
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('show');io.unobserve(e.target)}}),{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+}
 
 // Consultation button pre-fills subject
 document.querySelectorAll('[data-subject]').forEach(a=>a.addEventListener('click',()=>{$('c-subject').value=a.dataset.subject}));

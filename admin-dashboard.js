@@ -707,7 +707,7 @@ function renderStudents(students) {
     loginButton.className = 'action-button approve-button';
     const learnerAge = student.date_of_birth ? Math.floor((Date.now() - new Date(student.date_of_birth + 'T00:00:00').getTime()) / 31557600000) : null;
     const needsParentLogin = learnerAge === null || learnerAge < 18;
-    loginButton.textContent = hasPortalLogin ? 'Link / Check Parent Login' : (needsParentLogin ? 'Create Parent Login' : 'Create Student Login');
+    loginButton.textContent = hasPortalLogin ? (needsParentLogin ? 'Link / Check Parent Login' : 'Link / Check Student Login') : (needsParentLogin ? 'Create Parent Login' : 'Create Student Login');
     loginButton.dataset.action = 'send-login';
     loginButton.dataset.id = student.id;
     actionCell.appendChild(loginButton);

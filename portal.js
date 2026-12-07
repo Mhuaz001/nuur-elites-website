@@ -314,7 +314,8 @@ async function populatePaymentEnrollments() {
 
 function updatePaymentAmount() {
   const e = state.enrollments.find(item => item.id === $('paymentEnrollment').value);
-  $('paymentAmountLabel').textContent = e ? `Amount to transfer: ₦${Number(e.tuition_fee).toLocaleString()}` : 'Select an enrolment to see the payable fee.';
+  const month = $('billingMonth')?.value || '';
+  $('paymentAmountLabel').textContent = e ? `Monthly fee for ${month || 'the selected month'}: ₦${Number(e.tuition_fee).toLocaleString()}` : 'Select an enrolment and month to see the payable fee.';
 }
 
 $('paystackTuitionButton').addEventListener('click', async () => {
@@ -465,6 +466,7 @@ $('assignmentsList').addEventListener('submit', async event => {
 });
 
 $('paymentEnrollment').addEventListener('change', updatePaymentAmount);
+$('billingMonth').addEventListener('change', updatePaymentAmount);
 $('paymentForm').addEventListener('submit', async event => {
   event.preventDefault();
   const button = $('payNowButton'); button.disabled = true; button.textContent = 'Submitting…';
@@ -474,6 +476,9 @@ $('paymentForm').addEventListener('submit', async event => {
     if (!enrollment) throw new Error('Select a valid course enrolment.');
     const billingMonthValue = $('billingMonth').value;
     if (!/^\d{4}-\d{2}$/.test(billingMonthValue)) throw new Error('Select the month you are paying for.');
+    const billingMonthDate = `${billingMonthValue}-01`;
+    const alreadyPaid = state.payments.some(p => p.enrollment_id === enrollment.id && p.billing_month === billingMonthDate && p.status === 'paid');
+    if (alreadyPaid) throw new Error(`Tuition for ${billingMonthValue} has already been recorded as paid for this course.`);
     const reference = $('transferReference').value.trim();
     const sender = $('transferSenderName').value.trim();
     const receiptUrl = $('transferReceiptUrl').value.trim();

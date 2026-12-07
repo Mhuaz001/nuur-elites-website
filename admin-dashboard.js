@@ -149,6 +149,7 @@ const resources = {
       ['amount', 'Amount'],
       ['currency', 'Currency'],
       ['payment_date', 'Payment Date'],
+      ['billing_month', 'Billing Month'],
       ['payment_method', 'Method'],
       ['payment_type', 'Type'],
       ['donation_project', 'Donation Project'],
@@ -181,6 +182,11 @@ const resources = {
       {
         name: 'payment_date',
         label: 'Payment Date',
+        type: 'date'
+      },
+      {
+        name: 'billing_month',
+        label: 'Tuition Month (first day of month)',
         type: 'date'
       },
       {

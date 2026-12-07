@@ -322,7 +322,7 @@ $('paystackTuitionButton').addEventListener('click', async () => {
   const message = $('paystackTuitionMessage');
   const enrollment = state.enrollments.find(item => item.id === $('paymentEnrollment').value);
   if (!enrollment) { showMessage('paystackTuitionMessage', 'Select a valid course enrolment first.', 'var(--red)'); return; }
-   if (!/^\\d{4}-\\d{2}$/.test($('billingMonth').value)) { showMessage('paystackTuitionMessage', 'Select the month you are paying for.', 'var(--red)'); return; }
+   if (!/^\d{4}-\d{2}$/.test($('billingMonth').value)) { showMessage('paystackTuitionMessage', 'Select the month you are paying for.', 'var(--red)'); return; }
   button.disabled = true; button.textContent = 'Connecting to Paystack…';
   showMessage('paystackTuitionMessage', 'Preparing your secure checkout…');
   try {
@@ -473,7 +473,7 @@ $('paymentForm').addEventListener('submit', async event => {
     const enrollment = state.enrollments.find(e => e.id === $('paymentEnrollment').value);
     if (!enrollment) throw new Error('Select a valid course enrolment.');
     const billingMonthValue = $('billingMonth').value;
-    if (!/^\\d{4}-\\d{2}$/.test(billingMonthValue)) throw new Error('Select the month you are paying for.');
+    if (!/^\d{4}-\d{2}$/.test(billingMonthValue)) throw new Error('Select the month you are paying for.');
     const reference = $('transferReference').value.trim();
     const sender = $('transferSenderName').value.trim();
     const receiptUrl = $('transferReceiptUrl').value.trim();

@@ -699,7 +699,9 @@ function renderStudents(students) {
     const hasPortalLogin = Boolean(student.profile_id || guardianProfileId);
     const loginButton = document.createElement('button');
     loginButton.className = 'action-button approve-button';
-    loginButton.textContent = hasPortalLogin ? 'Link / Check Portal' : 'Create Portal Login';
+    const learnerAge = student.date_of_birth ? Math.floor((Date.now() - new Date(student.date_of_birth + 'T00:00:00').getTime()) / 31557600000) : null;
+    const needsParentLogin = learnerAge === null || learnerAge < 18;
+    loginButton.textContent = hasPortalLogin ? 'Link / Check Parent Login' : (needsParentLogin ? 'Create Parent Login' : 'Create Student Login');
     loginButton.dataset.action = 'send-login';
     loginButton.dataset.id = student.id;
     actionCell.appendChild(loginButton);
@@ -1678,12 +1680,7 @@ async function loadEnrollments() {
       studentSelect.appendChild(option);
     });
 
-    const coursePlaceholder = document.createElement('option');
-    coursePlaceholder.value = '';
-    coursePlaceholder.textContent = 'Select Course';
-    coursePlaceholder.disabled = true;
-    coursePlaceholder.selected = true;
-    courseSelect.appendChild(coursePlaceholder);
+    courseSelect.multiple = true;
 
     const teacherPlaceholder = document.createElement('option');
     teacherPlaceholder.value = '';
@@ -1711,8 +1708,9 @@ async function loadEnrollments() {
     });
 
     const setDefaultEnrolmentFee = () => {
-      const selected = courseSelect.options[courseSelect.selectedIndex];
-      feeInput.value = selected && selected.value ? (selected.dataset.fee || '') : '';
+      const selected = Array.from(courseSelect.selectedOptions).filter(option => option.value);
+      if (selected.length === 1) feeInput.value = selected[0].dataset.fee || '';
+      else if (!selected.length) feeInput.value = '';
     };
     courseSelect.onchange = setDefaultEnrolmentFee;
     setDefaultEnrolmentFee();
@@ -1858,75 +1856,43 @@ if (enrolmentForm) {
       const studentId =
         document.getElementById('enrolmentStudent').value;
 
-      const courseId =
-        document.getElementById('enrolmentCourse').value;
-      const teacherId =
-        document.getElementById('enrolmentTeacher').value;
-
-      const status =
-        document.getElementById('enrolmentStatus').value;
+      const courseIds = Array.from(document.getElementById('enrolmentCourse').selectedOptions)
+        .map(option => option.value).filter(Boolean);
+      const teacherId = document.getElementById('enrolmentTeacher').value;
+      const status = document.getElementById('enrolmentStatus').value;
       const tuitionFee = Number(document.getElementById('enrolmentFee').value);
 
-      if (!studentId || !courseId || !teacherId) {
-        throw new Error('Please select a student, course and assigned teacher.');
+      if (!studentId || !courseIds.length || !teacherId) {
+        throw new Error('Please select a student, at least one course and an assigned teacher.');
       }
       if (!Number.isFinite(tuitionFee) || tuitionFee < 0) {
-        throw new Error('Enter a valid tuition fee in NGN.');
+        throw new Error('Enter a valid monthly tuition fee in NGN.');
       }
 
-      const { data: existing, error: lookupError } =
-        await supabase
-          .from('enrollments')
-          .select('id')
-          .eq('student_id', studentId)
-          .eq('course_id', courseId)
-          .limit(1);
-
-      if (lookupError) throw lookupError;
-
-      let result;
-
-      if (existing && existing.length > 0) {
-
-        result = await supabase
-          .from('enrollments')
-          .update({
-            status: status,
-            teacher_id: teacherId,
-            tuition_fee: tuitionFee,
-            currency: 'NGN'
-          })
-          .eq('id', existing[0].id);
-
-      } else {
-
-        const today = new Date();
-
-        const startDate = [
-          today.getFullYear(),
-          String(today.getMonth() + 1).padStart(2, '0'),
-          String(today.getDate()).padStart(2, '0')
-        ].join('-');
-
-        result = await supabase
-          .from('enrollments')
-          .insert({
-            student_id: studentId,
-            course_id: courseId,
-            status: status,
-            teacher_id: teacherId,
-            start_date: startDate,
-            tuition_fee: tuitionFee,
-            currency: 'NGN'
+      const today = new Date();
+      const startDate = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+      const outcomes = [];
+      for (const courseId of courseIds) {
+        const { data: existing, error: lookupError } = await supabase.from('enrollments')
+          .select('id').eq('student_id', studentId).eq('course_id', courseId)
+          .not('status', 'eq', 'cancelled').limit(1);
+        if (lookupError) throw lookupError;
+        let result;
+        if (existing?.length) {
+          result = await supabase.from('enrollments').update({
+            status, teacher_id: teacherId, tuition_fee: tuitionFee, currency: 'NGN'
+          }).eq('id', existing[0].id);
+        } else {
+          result = await supabase.from('enrollments').insert({
+            student_id: studentId, course_id: courseId, status, teacher_id: teacherId,
+            start_date: startDate, tuition_fee: tuitionFee, currency: 'NGN'
           });
+        }
+        if (result.error) throw result.error;
+        outcomes.push(courseId);
       }
 
-      if (result.error) throw result.error;
-
-      showMessage(
-        message,
-        'Student successfully assigned to the course.'
-      );
+      showMessage(message, `Successfully assigned/updated ${outcomes.length} course enrolment(s). The fee entered is monthly for each course.`);
 
       enrolmentForm.reset();
 
@@ -1942,7 +1908,7 @@ if (enrolmentForm) {
     } finally {
 
       button.disabled = false;
-      button.textContent = 'Assign Course';
+      button.textContent = 'Assign Course(s)';
 
     }
   });

@@ -1871,14 +1871,18 @@ if (enrolmentForm) {
       if (!studentId || !courseIds.length || !teacherId) {
         throw new Error('Please select a student, at least one course and an assigned teacher.');
       }
-      if (!Number.isFinite(tuitionFee) || tuitionFee < 0) {
+      if (courseIds.length === 1 && (!Number.isFinite(tuitionFee) || tuitionFee < 0)) {
         throw new Error('Enter a valid monthly tuition fee in NGN.');
       }
 
       const today = new Date();
       const startDate = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
       const outcomes = [];
+      const selectedCourseOptions = Array.from(document.getElementById('enrolmentCourse').selectedOptions);
       for (const courseId of courseIds) {
+        const selectedCourse = selectedCourseOptions.find(option => option.value === courseId);
+        const courseFee = courseIds.length === 1 ? tuitionFee : Number(selectedCourse?.dataset.fee || 0);
+        if (!Number.isFinite(courseFee) || courseFee < 0) throw new Error('A selected course has an invalid monthly fee. Check its fee under Course Management.');
         const { data: existing, error: lookupError } = await supabase.from('enrollments')
           .select('id').eq('student_id', studentId).eq('course_id', courseId)
           .not('status', 'eq', 'cancelled').limit(1);
@@ -1886,19 +1890,19 @@ if (enrolmentForm) {
         let result;
         if (existing?.length) {
           result = await supabase.from('enrollments').update({
-            status, teacher_id: teacherId, tuition_fee: tuitionFee, currency: 'NGN'
+            status, teacher_id: teacherId, tuition_fee: courseFee, currency: 'NGN'
           }).eq('id', existing[0].id);
         } else {
           result = await supabase.from('enrollments').insert({
             student_id: studentId, course_id: courseId, status, teacher_id: teacherId,
-            start_date: startDate, tuition_fee: tuitionFee, currency: 'NGN'
+            start_date: startDate, tuition_fee: courseFee, currency: 'NGN'
           });
         }
         if (result.error) throw result.error;
         outcomes.push(courseId);
       }
 
-      showMessage(message, `Successfully assigned/updated ${outcomes.length} course enrolment(s). The fee entered is monthly for each course.`);
+      showMessage(message, `Successfully assigned/updated ${outcomes.length} course enrolment(s). Each course uses its configured monthly fee.`);
 
       enrolmentForm.reset();
 

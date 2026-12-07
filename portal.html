@@ -104,6 +104,7 @@ html,body{max-width:100%;overflow-x:hidden}body{min-width:0}.shell{width:100%;mi
         <div id="bankTransferInstructions" class="item" style="margin:16px 0"><p class="muted">Checking available payment instructions…</p></div>
         <form id="paymentForm" class="form-grid" style="margin:16px 0">
           <div class="wide"><label for="paymentEnrollment">Course enrolment</label><select id="paymentEnrollment" required></select></div>
+          <div><label for="billingMonth">Month being paid for</label><input id="billingMonth" type="month" required></div>
           <div class="wide"><p id="paymentAmountLabel" class="muted">Select an enrolment to see the payable fee.</p></div>
           <div><label for="transferSenderName">Name on transfer</label><input id="transferSenderName" maxlength="120" required></div>
           <div><label for="transferReference">Bank transfer reference</label><input id="transferReference" maxlength="160" required></div>

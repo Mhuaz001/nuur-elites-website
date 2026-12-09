@@ -1735,6 +1735,23 @@ async function loadEnrollments() {
       (teachers || []).map(teacher => [teacher.id, teacher.full_name || 'Unnamed Teacher'])
     );
 
+    const tuitionLinkEnrollment = document.getElementById('tuitionLinkEnrollment');
+    if (tuitionLinkEnrollment) {
+      tuitionLinkEnrollment.replaceChildren();
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = 'Select an active enrolment';
+      placeholder.disabled = true;
+      placeholder.selected = true;
+      tuitionLinkEnrollment.appendChild(placeholder);
+      (enrolments || []).filter(item => item.status === 'active').forEach(item => {
+        const option = document.createElement('option');
+        option.value = item.id;
+        option.textContent = `${studentNames.get(item.student_id) || 'Learner'} — ${courseNames.get(item.course_id) || 'Course'}`;
+        tuitionLinkEnrollment.appendChild(option);
+      });
+    }
+
     tbody.replaceChildren();
 
     if (!enrolments || enrolments.length === 0) {
@@ -1920,6 +1937,66 @@ if (enrolmentForm) {
       button.disabled = false;
       button.textContent = 'Assign Course(s)';
 
+    }
+  });
+}
+
+
+// =====================================================
+// ADMIN-GENERATED SHAREABLE TUITION PAYMENT LINKS
+// =====================================================
+
+const tuitionPaymentLinkForm = document.getElementById('tuitionPaymentLinkForm');
+if (tuitionPaymentLinkForm) {
+  tuitionPaymentLinkForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = document.getElementById('generateTuitionLinkButton');
+    const message = document.getElementById('tuitionLinkMessage');
+    const resultBox = document.getElementById('tuitionLinkResult');
+    button.disabled = true;
+    button.textContent = 'Generating...';
+    resultBox.hidden = true;
+
+    try {
+      const enrollmentId = document.getElementById('tuitionLinkEnrollment').value;
+      const billingMonth = document.getElementById('tuitionLinkMonth').value;
+      const amount = Number(document.getElementById('tuitionLinkAmount').value);
+      const expiryDays = Number(document.getElementById('tuitionLinkExpiry').value);
+      if (!enrollmentId || !billingMonth) throw new Error('Select the learner, course and billing month.');
+      if (!Number.isSafeInteger(amount) || amount < 100) throw new Error('Enter a valid whole-number amount of at least ₦100.');
+
+      const { data, error } = await supabase.functions.invoke('create-tuition-payment-link', {
+        body: { enrollment_id: enrollmentId, billing_month: billingMonth, amount, expiry_days: expiryDays }
+      });
+      if (error) throw error;
+      if (!data?.success || !data?.payment_url) throw new Error(data?.error || 'The payment link could not be generated.');
+
+      const linkInput = document.getElementById('tuitionLinkUrl');
+      linkInput.value = data.payment_url;
+      document.getElementById('tuitionLinkDetails').textContent =
+        `Amount: ₦${Number(data.amount).toLocaleString()} • Month: ${billingMonth} • Expires: ${new Date(data.expires_at).toLocaleDateString()}`;
+      document.getElementById('shareTuitionLinkButton').href =
+        `https://wa.me/?text=${encodeURIComponent(`Assalamu alaikum. Please use this secure Nuur Elites tuition payment link to pay ₦${Number(data.amount).toLocaleString()} for ${billingMonth}: ${data.payment_url}`)}`;
+      resultBox.hidden = false;
+      showMessage(message, 'Payment link generated successfully. Copy it or share it with the parent.');
+    } catch (error) {
+      console.error('Tuition payment link generation error:', error);
+      showMessage(message, error.message || 'Unable to generate the payment link.', 'red');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Generate Payment Link';
+    }
+  });
+
+  document.getElementById('copyTuitionLinkButton')?.addEventListener('click', async () => {
+    const input = document.getElementById('tuitionLinkUrl');
+    try {
+      await navigator.clipboard.writeText(input.value);
+      showMessage(document.getElementById('tuitionLinkMessage'), 'Payment link copied. You can now forward it to the parent.');
+    } catch {
+      input.select();
+      document.execCommand('copy');
+      showMessage(document.getElementById('tuitionLinkMessage'), 'Payment link selected. Copy it and forward it to the parent.');
     }
   });
 }

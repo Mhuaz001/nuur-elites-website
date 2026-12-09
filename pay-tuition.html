@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Tuition Payment | Nuur Elites</title>
+<style>
+:root{--green:#0b4d34;--dark:#073623;--gold:#c9a24a;--cream:#faf6ec;--ink:#1d2b24;--muted:#5b6b63}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);font-family:Arial,sans-serif;color:var(--ink);line-height:1.6;min-height:100vh;display:grid;place-items:center;padding:20px}
+.card{width:min(100%,520px);background:#fff;border-radius:18px;padding:28px;box-shadow:0 12px 36px rgba(7,54,35,.12);border-top:5px solid var(--gold)}
+.brand{text-align:center;color:var(--green);font-weight:800;font-size:20px;letter-spacing:.5px}.brand small{display:block;font-size:12px;color:#8b6c24;font-weight:600;letter-spacing:1px}
+h1{font-size:24px;color:var(--dark);margin:22px 0 6px;text-align:center}.intro{text-align:center;color:var(--muted);font-size:14px;margin:0 0 20px}
+.details{background:#f3f7f3;border-radius:12px;padding:16px;margin:18px 0}.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #dfe9e1;font-size:14px}.row:last-child{border:0}.row strong{text-align:right}.amount{font-size:23px;color:var(--green)}
+label{display:block;font-weight:700;font-size:13px;margin:14px 0 6px}input{width:100%;padding:13px;border:1px solid #cbd6cd;border-radius:8px;font-size:16px}
+button{width:100%;padding:14px;border:0;border-radius:8px;background:var(--green);color:white;font-weight:700;font-size:16px;margin-top:18px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+.message{padding:12px;border-radius:8px;background:#f4f7f4;color:var(--muted);font-size:14px;margin-top:16px;overflow-wrap:anywhere}.error{background:#fff0f0;color:#9b2020}.success{background:#eaf7ed;color:#17642f}
+.note{font-size:12px;color:var(--muted);margin-top:16px;text-align:center}.hidden{display:none!important}
+@media(max-width:420px){.card{padding:20px}.row{font-size:13px}}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand">NUUR ELITES<small>LEARNING AND CONSULTANCY</small></div>
+  <h1>Tuition Payment</h1>
+  <p class="intro">Secure monthly tuition payment for your learner.</p>
+  <div id="details" class="details hidden">
+    <div class="row"><span>Learner</span><strong id="studentName">—</strong></div>
+    <div class="row"><span>Course</span><strong id="courseName">—</strong></div>
+    <div class="row"><span>Billing month</span><strong id="billingMonth">—</strong></div>
+    <div class="row"><span>Amount due</span><strong class="amount" id="amountDue">—</strong></div>
+  </div>
+  <form id="paymentForm" class="hidden">
+    <label for="payerName">Parent / Payer Name</label>
+    <input id="payerName" autocomplete="name" required maxlength="120" placeholder="Enter your full name">
+    <label for="payerEmail">Email Address</label>
+    <input id="payerEmail" type="email" autocomplete="email" required placeholder="Enter your email address">
+    <button id="payButton" type="submit">Continue to Secure Payment</button>
+  </form>
+  <div id="message" class="message" role="status">Loading payment details...</div>
+  <p class="note">Payments are securely processed by Paystack. International cards may be used only where international payments are enabled on the merchant account; your card issuer may convert the NGN amount to your local currency.</p>
+</main>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const supabase = createClient('https://lrcnworfhrrntdltzgpe.supabase.co','sb_publishable_yBLxiC7z_ZymMMveeQN9Ug_Bok2ubsZ');
+const token = new URLSearchParams(location.search).get('token') || '';
+const message = document.getElementById('message');
+const details = document.getElementById('details');
+const form = document.getElementById('paymentForm');
+const setMessage = (text, kind='') => { message.textContent=text; message.className='message'+(kind?' '+kind:''); };
+const money = value => '₦'+Number(value).toLocaleString('en-NG');
+const monthLabel = value => new Date(value+'T00:00:00').toLocaleDateString('en-NG',{month:'long',year:'numeric'});
+async function invoke(body) {
+  const {data,error}=await supabase.functions.invoke('paystack-public-tuition',{body:{token,...body}});
+  if(error) throw new Error(error.message || 'Payment service could not be reached.');
+  if(data?.error) throw new Error(data.error);
+  return data;
+}
+if(!/^[a-f0-9]{64}$/i.test(token)) {
+  setMessage('This payment link is invalid. Please contact Nuur Elites.', 'error');
+} else if(new URLSearchParams(location.search).get('payment')==='return') {
+  setMessage('Your payment has returned from Paystack. We are confirming the transaction securely. Please wait…');
+  let confirmed=false;
+  for(let attempt=0;attempt<8;attempt++) {
+    try {
+      const status=await invoke({action:'status'});
+      if(status.status==='paid'){confirmed=true;break;}
+    } catch(e) { console.warn(e); }
+    await new Promise(resolve=>setTimeout(resolve,1500));
+  }
+  if(confirmed) {
+    form.classList.add('hidden'); details.classList.add('hidden');
+    setMessage('Payment confirmed successfully. Jazakum Allahu khayran. Nuur Elites will update the learner’s payment record.', 'success');
+  } else {
+    setMessage('Your payment is being verified. Please do not pay again. If you have completed the payment, contact Nuur Elites with your Paystack receipt or reference.');
+  }
+} else {
+  try {
+    const data=await invoke({action:'preview'});
+    if(data.status==='paid') { setMessage('This tuition payment has already been completed. Thank you.', 'success'); }
+    else {
+      document.getElementById('studentName').textContent=data.student_name;
+      document.getElementById('courseName').textContent=data.course_name;
+      document.getElementById('billingMonth').textContent=monthLabel(data.billing_month);
+      document.getElementById('amountDue').textContent=money(data.amount);
+      details.classList.remove('hidden');
+      form.classList.remove('hidden');
+      setMessage('Please confirm the learner and amount before continuing.');
+    }
+  } catch(e) { setMessage(e.message || 'Unable to load this payment link.', 'error'); }
+}
+form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=document.getElementById('payButton');
+  button.disabled=true; button.textContent='Connecting to Paystack…';
+  try {
+    const data=await invoke({action:'initialize',name:document.getElementById('payerName').value.trim(),email:document.getElementById('payerEmail').value.trim()});
+    if(!data.authorization_url) throw new Error('Paystack did not return a checkout link.');
+    location.href=data.authorization_url;
+  } catch(e) {
+    setMessage(e.message || 'Unable to start payment. Please try again.', 'error');
+    button.disabled=false; button.textContent='Continue to Secure Payment';
+  }
+});
+</script>
+</body>
+</html>

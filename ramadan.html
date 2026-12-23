@@ -103,9 +103,9 @@ const reminders=[
 ['لَيْلَةُ الْقَدْرِ خَيْرٌ مِّنْ أَلْفِ شَهْرٍ','The Night of Decree is better than a thousand months.','Qur’an 97:3']
 ];
 const $=id=>document.getElementById(id);
-function localToday(){return new Date(new Date().toLocaleString('en-US',{timeZone:CONFIG.timezone}));}
-function dateOnly(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
-function dayNumber(){const now=localToday();now.setHours(0,0,0,0);const start=dateOnly(CONFIG.startDate);start.setHours(0,0,0,0);return Math.floor((now-start)/86400000)+1;}
+function todayInCampaignZone(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:CONFIG.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const get=t=>Number(parts.find(p=>p.type===t).value);return Date.UTC(get('year'),get('month')-1,get('day'));}
+function dateOnly(s){const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d);}
+function dayNumber(){return Math.floor((todayInCampaignZone()-dateOnly(CONFIG.startDate))/86400000)+1;}
 function hijri(){try{return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric',timeZone:CONFIG.timezone}).format(new Date())+' AH';}catch(e){return '1448 AH · subject to moon sighting';}}
 function render(){const d=dayNumber();const date=hijri();$('hijriDate').textContent=date+' · Nigeria moon sighting applies';$('year').textContent=new Date().getFullYear();
 let shown=Math.min(Math.max(d,1),CONFIG.days);if(d<1){$('ramadanStatus').textContent='Preparing for Ramadan';$('dayCount').textContent='Coming Soon';$('dayCaption').textContent='Our 30-day journey begins with the confirmed first fast';$('progressText').textContent='The campaign counter will begin on the expected first day: 8 February 2027, subject to moon sighting.';$('quoteDay').textContent='A reminder to prepare your heart';}

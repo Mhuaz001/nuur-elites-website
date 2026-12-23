@@ -223,6 +223,20 @@ html,body{max-width:100%;overflow-x:hidden}img,video,iframe{max-width:100%}butto
 @media(min-width:601px) and (max-width:900px){.hero .grid{grid-template-columns:1fr 1fr;gap:24px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}}
 </style>
+
+<!-- Ramadan campaign homepage switch: expected Nigeria start 8 Feb 2027; adjust after official moon-sighting announcement. -->
+<script>
+(function(){
+  if (new URLSearchParams(location.search).has('normal')) return;
+  const now = new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Lagos'}));
+  const today = new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const start = new Date(2027,1,8);
+  const end = new Date(2027,2,9);
+  if (today >= start && today <= end && !location.pathname.endsWith('/ramadan.html')) {
+    location.replace('ramadan.html');
+  }
+})();
+</script>
 </head>
 <body>
 

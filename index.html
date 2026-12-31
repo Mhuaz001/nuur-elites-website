@@ -199,17 +199,6 @@ footer li{list-style:none;padding:3px 0;font-size:.9rem}
 .picker input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);flex:none;padding:0}
 .picker-count{font-size:.82rem;color:var(--green);font-weight:600;margin-top:8px}
 .picker-err{font-size:.82rem;color:#b3261e;margin-top:6px;display:none}
-/* Gallery */
-.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px}
-.gallery figure{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;border-top:4px solid var(--gold)}
-.gallery button{all:unset;display:block;cursor:zoom-in;width:100%}
-.gallery img{width:100%;display:block;aspect-ratio:2/3;object-fit:cover;object-position:top;transition:.4s}
-.gallery figure:hover img{transform:scale(1.03)}
-.gallery figcaption{padding:12px 14px;font-size:.88rem;font-weight:600;color:var(--green-d);text-align:center}
-.lightbox{position:fixed;inset:0;background:rgba(3,24,15,.92);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
-.lightbox.open{display:flex}
-.lightbox img{max-width:min(96vw,760px);max-height:92vh;border-radius:12px;box-shadow:0 10px 50px rgba(0,0,0,.5)}
-.lightbox .x{position:absolute;top:14px;right:18px;font-size:2.2rem;color:#fff;background:none;border:0;cursor:pointer;line-height:1}
 /* Leadership */
 .lead{display:grid;grid-template-columns:260px 1fr;gap:34px;align-items:center;max-width:820px;margin:50px auto 0;background:#fff;border-radius:24px;padding:26px;box-shadow:var(--shadow);border-left:5px solid var(--gold)}
 .lead img{width:100%;border-radius:18px;display:block}
@@ -257,6 +246,7 @@ html,body{max-width:100%;overflow-x:hidden}img,video,iframe{max-width:100%}butto
         <li><a href="#services">Our Programs</a></li>
         <li><a href="registration.html">Admissions / Registration</a></li>
         <li><a href="portal.html">Student Portal</a></li>
+        <li><a href="free-resources.html">Free Learning Resources</a></li>
         <li><a href="#charity">Charity / Support Us</a></li>
         <li><a href="#contact" class="btn btn-gold">Contact Us</a></li>
       </ul>
@@ -301,19 +291,16 @@ html,body{max-width:100%;overflow-x:hidden}img,video,iframe{max-width:100%}butto
 </section>
 
 
-<section id="gallery" class="pattern">
+<section class="alt" id="learning-resources">
   <div class="container">
-    <div class="sec-head reveal"><span class="eyebrow">At a Glance</span><h2>Our Programmes</h2><p>Tap any flyer to view it in full.</p></div>
-    <div class="gallery">
-      <figure class="reveal"><button type="button" data-zoom="images/flyer-what-we-offer.jpg" aria-label="View flyer: What we offer"><img src="images/flyer-what-we-offer.jpg" alt="Nuur Elites flyer: what we offer" loading="lazy"></button><figcaption>What We Offer</figcaption></figure>
-      <figure class="reveal"><button type="button" data-zoom="images/flyer-islamic-education.jpg" aria-label="View flyer: Comprehensive Islamic education"><img src="images/flyer-islamic-education.jpg" alt="Nuur Elites flyer: comprehensive Islamic education for all ages" loading="lazy"></button><figcaption>Comprehensive Islamic Education</figcaption></figure>
-      <figure class="reveal"><button type="button" data-zoom="images/flyer-quran-islamic-arabic.jpg" aria-label="View flyer: Qur'an, Islamic Studies and Arabic"><img src="images/flyer-quran-islamic-arabic.jpg" alt="Flyer: Qur'an, Islamic Studies and Arabic lessons" loading="lazy"></button><figcaption>Qur'an, Islamic Studies &amp; Arabic</figcaption></figure>
-      <figure class="reveal"><button type="button" data-zoom="images/flyer-quran-teaching.jpg" aria-label="View flyer: Qur'an Teaching"><img src="images/flyer-quran-teaching.jpg" alt="Flyer: Qur'an teaching and Islamic education" loading="lazy"></button><figcaption>Qur'an Teaching</figcaption></figure>
+    <div class="sec-head reveal"><span class="eyebrow">Learn beyond the classroom</span><h2>Free Learning Resources</h2><p>Explore helpful Qur’an, Arabic and Islamic learning tools for children, adults, parents and teachers — accessible online at no cost.</p></div>
+    <div class="cards">
+      <a class="card reveal" href="free-resources.html"><div class="ico">📚</div><h3>Explore the Resource Library</h3><p>Access beginner Arabic lessons, Qur’an reading support, Tajweed guidance, practice activities and trusted learning websites.</p><span class="more">Open free resources →</span></a>
+      <a class="card reveal" href="free-resources.html#arabic-letters"><div class="ico">ا</div><h3>Arabic Alphabet Practice</h3><p>Practise recognising Arabic letters and their short vowel sounds with a simple interactive activity.</p><span class="more">Start practising →</span></a>
+      <a class="card reveal" href="free-resources.html#trusted-sites"><div class="ico">🌐</div><h3>Trusted Online Learning</h3><p>Find free Qur’an readers, listening tools, Arabic references and Islamic learning resources.</p><span class="more">Browse learning links →</span></a>
     </div>
-    <div style="text-align:center;margin-top:34px"><a href="#tutoring" class="btn btn-green">Choose Your Programmes</a></div>
   </div>
 </section>
-<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Flyer preview"><button class="x" id="lbClose" aria-label="Close">×</button><img id="lbImg" alt=""></div>
 
 <section class="alt">
   <div class="container two">
@@ -636,7 +623,7 @@ html,body{max-width:100%;overflow-x:hidden}img,video,iframe{max-width:100%}butto
         <li><a href="#about">About Us</a></li><li><a href="#islamic">Islamic Education</a></li>
         <li><a href="#secular">Secular Education</a></li><li><a href="#languages">Languages</a></li>
         <li><a href="#tutoring">Request a Tutor</a></li><li><a href="#consultancy">Consultancy</a></li>
-        <li><a href="#charity">Charity</a></li><li><a href="privacy.html">Privacy Notice</a></li>
+        <li><a href="#charity">Charity</a></li><li><a href="free-resources.html">Free Learning Resources</a></li><li><a href="privacy.html">Privacy Notice</a></li>
       </ul>
     </div>
     <div>
@@ -722,12 +709,7 @@ document.querySelectorAll('[data-programs]').forEach(a=>a.addEventListener('clic
   const want=a.dataset.programs.split('|');
   document.querySelectorAll('input[name=prog]').forEach(i=>{if(want.includes(i.value))i.checked=true});updCount();
 }));
-// Lightbox
-const lb=$('lightbox'),lbImg=$('lbImg');
-document.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{lbImg.src=b.dataset.zoom;lbImg.alt=b.querySelector('img').alt;lb.classList.add('open')});
-const closeLb=()=>lb.classList.remove('open');
-$('lbClose').onclick=closeLb;lb.onclick=e=>{if(e.target===lb)closeLb()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLb()});
+
 </script>
 </body>
 </html>
